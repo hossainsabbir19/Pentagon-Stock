@@ -1,0 +1,156 @@
+<!doctype html>
+<meta charset="utf-8">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#1d4ed8">
+<title>Pentagon Network Stock</title>
+<meta name="claude:search" content="A Bangla stock management app for a network business: add products, record stock in, issue and return by technician, see low stock, monthly usage, and export CSV reports.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--bg:#f3f6f8;--card:#fff;--ink:#14232e;--mut:#5b6b77;--line:#d5dee4;--ac:#00707a;--on:#fff;--bad:#b3261e;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e171d;--card:#17232b;--ink:#e6eef2;--mut:#9db0bc;--line:#2c3d48;--ac:#4cc3cc;--on:#06262a;--bad:#ff8a80;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0e171d;--card:#17232b;--ink:#e6eef2;--mut:#9db0bc;--line:#2c3d48;--ac:#4cc3cc;--on:#06262a;--bad:#ff8a80;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Hind Siliguri",system-ui,sans-serif}
+main{max-width:860px;margin:auto;padding:12px}h1{margin:4px 0;font-size:22px;border-bottom:4px solid var(--ac)}h2{font-size:17px;margin:18px 0 8px}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+button,input,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 10px}
+button{cursor:pointer}button.p,nav .on{background:var(--ac);color:var(--on);border-color:var(--ac)}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.w{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:6px}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);white-space:nowrap}
+.bad{color:var(--bad);font-weight:700}.mut{color:var(--mut)}section{display:none}section.on{display:block}
+#msg{min-height:1.5em;color:var(--bad)}
+nav button:nth-child(1){--c:#1d4ed8}nav button:nth-child(2){--c:#7c3aed}nav button:nth-child(3){--c:#047857}nav button:nth-child(4){--c:#b45309}nav button:nth-child(5){--c:#be185d}nav button:nth-child(6){--c:#0e7490}
+nav button{border:2px solid var(--c);border-left-width:8px;text-align:left;font-weight:700}nav button.on{background:var(--c);border-color:var(--c);color:#fff}
+tr>:nth-child(1){--k:#2563eb}tr>:nth-child(2){--k:#9333ea}tr>:nth-child(3){--k:#059669}tr>:nth-child(4){--k:#d97706}tr>:nth-child(5){--k:#db2777}tr>:nth-child(6){--k:#0891b2}tr>:nth-child(7){--k:#64748b}
+td{background:color-mix(in srgb,var(--k) 12%,var(--card))}th{background:color-mix(in srgb,var(--k) 32%,var(--card))}
+#sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:8px}#sum button{text-align:left;border:0;padding:14px;border-radius:12px;color:#fff}#sum b{display:block;font-size:26px}
+#sum button:nth-child(1){background:#1d4ed8}#sum button:nth-child(2){background:#047857}#sum button:nth-child(3){background:#7c3aed}#sum button:nth-child(4){background:#0e7490}#sum button:nth-child(5){background:#b3261e}#sum button:nth-child(6){background:#b45309}
+@media(min-width:720px){main{max-width:1150px;display:grid;grid-template-columns:210px minmax(0,1fr);column-gap:16px;align-content:start}h1,#msg,main>p:first-of-type{grid-column:1/-1!important}nav{grid-column:1;grid-row:4/span 9;flex-direction:column;align-self:start}section,main>p{grid-column:2}}
+@media print{main{display:block}nav,form,button,#msg{display:none!important}}
+#seed{display:none!important}
+</style>
+<main>
+<h1>Pentagon Network</h1>
+<div id="msg">ডেটা লোড হচ্ছে…</div>
+<p><button id="drive">Drive সেটিংস</button> <button id="now">এখনই মেলান</button> <span id="sync" class="mut"></span></p>
+<nav></nav>
+<section id="s0"><div id="sum"></div><h2>ক্যাটাগরিভিত্তিক বর্তমান স্টক</h2><div id="bycat"></div><h2>Low Stock Alert</h2><div id="low"></div><h2>Fixed Product (যন্ত্রপাতি)</h2><div id="fix"></div></section>
+<section id="s1"><h2>পণ্য যোগ / সম্পাদনা</h2>
+<form id="pf"><input name="name" placeholder="পণ্যের নাম" required><select name="cat"></select><select name="unit"><option value="pcs">পিস</option><option value="m">মিটার</option></select><input name="add" type="number" min="0" step="any" placeholder="বর্তমান মোট স্টক (খালি = বদলাবে না)"><input name="min" type="number" min="0" step="any" placeholder="সতর্কতার সীমা (স্টক নয়)"><button class="p">পণ্য সেভ করুন</button><button type="reset">বাতিল</button></form>
+<h2>পণ্য তালিকা</h2><button id="seed" hidden class="p">আমার শুরুর তালিকা যোগ করুন</button><p><button id="all">সব পণ্য দেখুন</button></p><div id="items"></div></section>
+<section id="s2"><h2>স্টক এন্ট্রি</h2>
+<form id="tf"><select name="type"><option value="in">স্টকে যোগ</option><option value="out">টেকনিশিয়ানকে প্রদান</option><option value="return">ফেরত গ্রহণ</option></select><select name="item" required></select><input name="qty" type="number" min="0.01" step="any" placeholder="পরিমাণ (পিস/মিটার)" required><input name="tech" placeholder="টেকনিশিয়ানের নাম" list="tl"><datalist id="tl"></datalist><input name="date" type="date" required><input name="note" placeholder="নোট"><button class="p">এন্ট্রি সেভ করুন</button><button type="reset">বাতিল</button></form>
+<h2>সব এন্ট্রি</h2><div id="log"></div></section>
+<section id="s3"><h2>টেকনিশিয়ান অনুযায়ী হিসাব</h2><div id="tech"></div></section>
+<section id="s4"><h2>মাসিক মোট খরচ</h2><input type="month" id="mo"><div id="month"></div></section>
+<section id="s5"><h2>দৈনিক রিপোর্ট</h2><input type="date" id="day"><div id="daily"></div></section>
+<p><button id="csv">এই পাতা Excel (CSV) ডাউনলোড</button></p>
+<p><button id="bk">ব্যাকআপ নিন</button> <label>ব্যাকআপ ফিরিয়ে আনুন <input type="file" id="rs" accept=".json"></label></p><p class="mut">PDF: ব্রাউজারের মেনু থেকে Print → Save as PDF নিন।</p>
+</main>
+<script>
+(()=>{const KEY='pentagon-stock-v1',SEED={"items":{},"tx":{}},subs={};let data;
+try{const s=localStorage.getItem(KEY);data=s?JSON.parse(s):SEED}catch(e){alert('সেভ করা ডেটা পড়া যায়নি। এই ব্রাউজারে অফলাইন ফাইলটি ব্যবহার করবেন না।');return}
+const live=k=>Object.entries(data[k]).filter(([,v])=>!v.del),used=new Set(live('tx').map(([,x])=>x.item)),key=v=>v.name.trim().toLowerCase()+'|'+v.cat;
+for(const[id,v]of live('items'))if(!used.has(id)&&live('items').some(([o,w])=>o!==id&&key(w)===key(v)))data.items[id]={del:true,u:Date.now()};
+const CFG='pentagon-drive';let timer,busy;
+const cfg=()=>{try{return JSON.parse(localStorage.getItem(CFG))}catch(e){return null}};
+const note=t=>{const el=document.querySelector('#sync');if(el)el.textContent=t};
+async function sync(){const c=cfg();if(!c)return note('Drive যুক্ত করা হয়নি');if(!navigator.onLine)return note('অফলাইন: ডেটা এই ডিভাইসে আছে');if(busy){clearTimeout(timer);timer=setTimeout(sync,2000);return}busy=true;note('Drive-এ মেলানো হচ্ছে…');
+try{const res=await(await fetch(c.url,{method:'POST',body:JSON.stringify({key:c.key,data})})).json();if(!res.data)throw 0;
+const n={items:{...data.items},tx:{...data.tx}};for(const k of['items','tx'])for(const[id,v]of Object.entries(res.data[k]))if(!n[k][id]||(v.u||0)>=(n[k][id].u||0))n[k][id]=v;
+localStorage.setItem(KEY,JSON.stringify(n));data=n;emit('items');emit('tx');note('Drive-এ সেভ হয়েছে '+new Date().toLocaleTimeString('bn-BD'))}
+catch(e){note('Drive-এ মেলানো যায়নি। লিংক ও গোপন কোড দেখুন।')}busy=false}
+addEventListener('online',sync);addEventListener('offline',sync);setInterval(sync,60000);
+const emit=k=>subs[k]&&subs[k]({docs:Object.entries(data[k]).filter(([,v])=>!v.del).map(([id,v])=>({id,data:()=>({...v})})),metadata:{fromCache:false}});
+const write=(k,id,v)=>{const n={items:{...data.items},tx:{...data.tx}};n[k][id]=v?{...v,u:Date.now()}:{del:true,u:Date.now()};localStorage.setItem(KEY,JSON.stringify(n));data=n;emit(k);clearTimeout(timer);timer=setTimeout(sync,1500)};
+const file=(name,text)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text]));a.download=name;a.click()};
+const db={doc:p=>{const[k,id]=p.split('/');return{set:async v=>write(k,id,v),delete:async()=>write(k,id)}},collection:k=>({onSnapshot:f=>{subs[k]=f;emit(k)}})};
+window.claude={use:async n=>n==='db'?db:{save:async o=>file(o.filename,o.data)}};
+addEventListener('DOMContentLoaded',()=>{
+document.querySelector('#drive').onclick=()=>{const url=prompt('Apps Script লিংক (শেষে /exec)',cfg()?.url||'');if(!url)return;const k=prompt('গোপন কোড',cfg()?.key||'');if(!k)return;if(!url.startsWith('https://script.google.com/'))return alert('লিংকটি ঠিক নয়।');localStorage.setItem(CFG,JSON.stringify({url:url.trim(),key:k}));sync()};
+document.querySelector('#now').onclick=sync;sync();
+document.querySelector('#bk').onclick=()=>file('pentagon-backup-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(data));
+document.querySelector('#rs').onchange=async e=>{try{const n=JSON.parse(await e.target.files[0].text());if(!n.items||!n.tx)throw 0;
+if(confirm('এখনকার সব ডেটা বদলে ব্যাকআপ বসবে। চালিয়ে যাবেন?')){localStorage.setItem(KEY,JSON.stringify(n));location.reload()}}catch(x){alert('ব্যাকআপ ফাইলটি পড়া যায়নি।')}e.target.value=''}})})();
+</script>
+<script>
+const $=s=>document.querySelector(s),pf=$('#pf'),tf=$('#tf');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const tabs=['ড্যাশবোর্ড','পণ্য','স্টক ইন/আউট','টেকনিশিয়ান','মাসিক','রিপোর্ট'];
+const cats=['ONU','Router','Optical Fiber','Fiber 2 Core','Fiber 4 Core','Patch Cord','Drop Cable','TJ','Cable Try','Siliper','Other Accessories','Tools','Other','Fixed Product'];
+const types={in:'স্টকে যোগ',out:'প্রদান',return:'ফেরত'};
+let db,dl,items=[],tx=[],cur=0,pid=null,tid=null,ready={},armed='',flt='';
+const d=new Date(),today=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+$('#mo').value=today.slice(0,7);$('#day').value=today;tf.date.defaultValue=today;
+pf.cat.innerHTML=cats.map(c=>`<option>${c}</option>`).join('');
+$('nav').innerHTML=tabs.map((t,i)=>`<button data-t="${i}">${t}</button>`).join('');
+const say=m=>{$('#msg').textContent=m||'';if(m)scrollTo(0,0)};
+const item=id=>items.find(i=>i.id===id)||{name:'(মোছা পণ্য)',unit:'pcs'};
+const u=i=>i.unit==='m'?'মিটার':'পিস';
+const num=n=>+n.toFixed(2);
+const total=(list,id,t)=>list.filter(x=>x.item===id&&x.type===t).reduce((s,x)=>s+x.qty,0);
+const stock=(id,l=tx)=>num(total(l,id,'in')-total(l,id,'out')+total(l,id,'return'));
+const held=(id,name,l=tx)=>{l=l.filter(x=>x.tech===name);return num(total(l,id,'out')-total(l,id,'return'))};
+const table=(h,r)=>r.length?`<div class="w"><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${r.map(a=>`<tr>${a.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`:'<p class="mut">এখনো কোনো তথ্য নেই।</p>';
+const acts=(k,id)=>`<button data-e="${k}:${id}">সম্পাদনা</button> <button data-d="${k}:${id}">${armed===k+':'+id?'নিশ্চিত মুছুন?':'মুছুন'}</button>`;
+const rows=l=>table(['তারিখ','ধরন','পণ্য','পরিমাণ','টেকনিশিয়ান','নোট',''],l.map(x=>[esc(x.date),types[x.type],esc(item(x.item).name),x.qty+' '+u(item(x.item)),esc(x.tech),esc(x.note),acts('tx',x.id)]));
+function render(){
+ document.querySelectorAll('section').forEach((s,i)=>s.className=i===cur?'on':'');
+ document.querySelectorAll('nav button').forEach((b,i)=>b.className=i===cur?'on':'');
+ const goods=items.filter(i=>i.cat!=='Fixed Product'),pcs=goods.filter(i=>i.unit!=='m'),m=goods.filter(i=>i.unit==='m'),sum=l=>num(l.reduce((s,i)=>s+stock(i.id),0));
+ const of=c=>goods.filter(i=>i.cat===c);
+ $('#sum').innerHTML=[['মোট পণ্য',goods.length,'"goods"'],['ফাইবার/কেবল (মিটার)',sum(m),'"m"'],['প্যাচ কর্ড (পিস)',sum(of('Patch Cord')),'"c:Patch Cord"'],['TJ (পিস)',sum(of('TJ')),'"c:TJ"'],['Low Stock Alert',goods.filter(i=>i.min>0&&stock(i.id)<=i.min).length,'"low"'],['মোট টেকনিশিয়ান',new Set(tx.map(x=>x.tech).filter(Boolean)).size,'"tech"']].map(c=>`<button data-f="${c[2]}">${c[0]}<b>${c[1]}</b></button>`).join('');
+ $('#bycat').innerHTML=table(['ক্যাটাগরি','পণ্যের সংখ্যা','বর্তমান স্টক'],cats.filter(c=>c!=='Fixed Product'&&of(c).length).map(c=>[`<button data-f="c:${c}">${c} ›</button>`,of(c).length,['pcs','m'].map(k=>{const l=of(c).filter(i=>(i.unit==='m')===(k==='m'));return l.length?sum(l)+' '+u(l[0]):''}).filter(Boolean).join(', ')]));
+ $('#low').innerHTML=table(['পণ্য','বাকি','সীমা'],goods.filter(i=>i.min>0&&stock(i.id)<=i.min).map(i=>[esc(i.name),`<span class="bad">${stock(i.id)} ${u(i)}</span>`,i.min]));
+ $('#fix').innerHTML=table(['যন্ত্র','সংখ্যা'],items.filter(i=>i.cat==='Fixed Product').map(i=>[esc(i.name),stock(i.id)]));
+ $('#items').innerHTML=table(['পণ্য','ক্যাটাগরি','স্টক',''],items.filter(i=>!flt||(flt==='m'?i.unit==='m'&&i.cat!=='Fixed Product':flt==='goods'?i.cat!=='Fixed Product':flt==='low'?i.min>0&&stock(i.id)<=i.min:'c:'+i.cat===flt)).map(i=>[esc(i.name),esc(i.cat),stock(i.id)+' '+u(i),acts('items',i.id)]));
+ const v=tf.item.value;tf.item.innerHTML='<option value="">পণ্য বাছুন</option>'+items.map(i=>`<option value="${esc(i.id)}">${esc(i.name)} (${stock(i.id)} ${u(i)})</option>`).join('');tf.item.value=v;
+ const sorted=[...tx].sort((a,b)=>b.date.localeCompare(a.date));
+ $('#log').innerHTML=rows(sorted);
+ const names=[...new Set(tx.map(x=>x.tech).filter(Boolean))];
+ $('#tl').innerHTML=names.map(n=>`<option value="${esc(n)}">`).join('');
+ $('#tech').innerHTML=table(['টেকনিশিয়ান','পণ্য','নিয়েছেন','ফেরত','ব্যবহার/কাছে'],names.flatMap(n=>items.map(i=>{const l=tx.filter(x=>x.tech===n),o=total(l,i.id,'out'),r=total(l,i.id,'return');return o||r?[esc(n),esc(i.name),num(o),num(r),num(o-r)+' '+u(i)]:null}).filter(Boolean)));
+ const ml=tx.filter(x=>x.date.startsWith($('#mo').value));
+ $('#month').innerHTML=table(['পণ্য','স্টকে যোগ','প্রদান','ফেরত','মোট খরচ'],items.filter(i=>ml.some(x=>x.item===i.id)).map(i=>{const o=total(ml,i.id,'out'),r=total(ml,i.id,'return');return[esc(i.name),num(total(ml,i.id,'in')),num(o),num(r),`<b>${num(o-r)} ${u(i)}</b>`]}));
+ $('#daily').innerHTML=rows(sorted.filter(x=>x.date===$('#day').value));
+ $('#seed').hidden=!(ready.items==='server'&&!items.length);
+}
+const fail=e=>say('সেভ/লোড হয়নি: '+(e.code||e.message));
+document.onclick=async e=>{const b=e.target.closest('button');if(!b)return;const s=b.dataset;
+ if(s.t){cur=+s.t;flt='';render();return}
+ if(s.f!==undefined){if(s.f==='tech')cur=3;else{flt=s.f;cur=1}render();scrollTo(0,0);return}
+ if(b.id==='all'){flt='';render();return}
+ if(s.e){const[k,id]=s.e.split(':'),f=k==='tx'?tf:pf,o=(k==='tx'?tx:items).find(x=>x.id===id);f.reset();if(k==='tx'){tid=id;cur=2}else{pid=id;cur=1}render();for(const n in o)if(f[n])f[n].value=o[n];scrollTo(0,0)}
+ if(s.d){if(armed!==s.d){armed=s.d;render();return}const[k,id]=s.d.split(':');armed='';
+  try{if(k==='items')for(const x of tx.filter(x=>x.item===id))await db.doc('tx/'+x.id).delete();await db.doc(k+'/'+id).delete()}catch(e){fail(e)}}
+};
+pf.onreset=()=>pid=null;tf.onreset=()=>tid=null;
+async function save(k,id,o,f){if(!db)return say('ডেটাবেস এখনো প্রস্তুত নয়।');try{await db.doc(k+'/'+(id||Date.now().toString(36)+Math.random().toString(36).slice(2,6))).set(o);f.reset();say('');return true}catch(e){fail(e)}}
+pf.onsubmit=async e=>{e.preventDefault();const name=pf.name.value.trim(),cat=pf.cat.value,q=pf.add.value,low=pf.min.value;
+ const same=items.find(i=>i.id!==pid&&i.name.trim().toLowerCase()===name.toLowerCase()&&i.cat===cat);
+ if(pid&&same)return say('এই নামের পণ্য আগেই আছে।');
+ const id=pid||same?.id||'p'+Date.now().toString(36),old=items.find(i=>i.id===id),diff=q===''?0:num(+q-stock(id));
+ if(await save('items',id,{name,cat,unit:pf.unit.value,min:low===''?old?.min||0:+low},pf)){
+  if(diff)await save('tx',null,{type:'in',item:id,qty:diff,tech:'',date:today,note:'স্টক আপডেট'},tf);
+  if(same)say('পণ্যটি আগেই ছিল, তাই আপডেট করা হয়েছে।')}};
+tf.onsubmit=e=>{e.preventDefault();const o=Object.fromEntries(new FormData(tf));o.qty=+o.qty;o.tech=o.type==='in'?'':o.tech.trim();
+ const rest=tx.filter(x=>x.id!==tid),next=[...rest,o];
+ if(o.type!=='in'&&!o.tech)return say('টেকনিশিয়ানের নাম দিন।');
+ if(rest.some(x=>['type','item','qty','tech','date','note'].every(k=>(x[k]??'')===(o[k]??''))))return say('এই এন্ট্রি আগেই আছে। পরিমাণ বদলাতে সেটি সম্পাদনা করুন।');
+ if(stock(o.item,next)<0)return say('স্টকে এত পণ্য নেই।');
+ if(o.type==='return'&&held(o.item,o.tech,next)<0)return say('এই টেকনিশিয়ানের কাছে এত পণ্য নেই।');
+ save('tx',tid,o,tf)};
+$('#seed').onclick=async()=>{const s=$('#seed');s.disabled=true;try{
+ for(const[i,n]of['Shinho S16 Splicing Machine','Hopugt Optical Power Meter','Shinho Fiber Cleaver','Fiber Stripper'].entries()){await db.doc('items/fix'+i).set({name:n,cat:'Fixed Product',unit:'pcs',min:0});await db.doc('tx/fix'+i).set({type:'in',item:'fix'+i,qty:1,tech:'',date:today,note:''})}
+ for(const[i,c]of cats.slice(0,10).entries())await db.doc('items/std'+i).set({name:c,cat:c,unit:/Fiber|Drop/.test(c)?'m':'pcs',min:0})}catch(e){fail(e)}s.disabled=false};
+$('#mo').onchange=$('#day').onchange=render;
+$('#csv').onclick=async()=>{if(!dl)return say('এখানে ডাউনলোড করা যাচ্ছে না।');
+ const t=[...document.querySelectorAll('section.on table tr')].map(r=>[...r.cells].filter(c=>!c.querySelector('button')&&c.textContent).map(c=>c.textContent));
+ const all=[...document.querySelectorAll('section.on table tr')].map(r=>[...r.cells].filter(c=>!c.querySelector('button')).map(c=>'"'+c.textContent.replace(/^[=+\-@](?=\D)/,"'$&").replace(/"/g,'""')+'"').join(','));
+ if(!t.length)return say('ডাউনলোড করার মতো তথ্য নেই।');
+ try{await dl.save({filename:`pentagon-${today}.csv`,data:'\ufeff'+all.join('\n')})}catch(e){say('ডাউনলোড হয়নি।')}};
+render();
+(async()=>{const c=window.claude;if(!c)return say('ডেটা সেভ করতে প্রকাশিত অ্যাপটি খুলুন।');
+ dl=await c.use('downloads');db=await c.use('db');if(!db)return say('ডেটাবেস পাওয়া যায়নি। Claude-এ সাইন ইন করে খুলুন।');
+ for(const k of['items','tx'])db.collection(k).onSnapshot(s=>{const l=s.docs.map(x=>({...x.data(),id:x.id}));k==='items'?items=l:tx=l;ready[k]=s.metadata.fromCache?'cache':'server';say('');render()},fail)})();
+</script>
+
+<script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js')</script>
